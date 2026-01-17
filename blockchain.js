@@ -1,0 +1,39 @@
+import { block } from './block.js';
+import { cryptoHash } from './crypto-hash.js';
+
+export class Blockchain {
+    constructor() {
+        // Initializes the chain with the static genesis block
+        this.chain = [block.genesis()];
+    }
+
+    addBlock({ data }) {
+        const newBlock = block.mineBlock({
+            lastBlock: this.chain.at(-1),
+            data
+        });
+
+        this.chain.push(newBlock);
+    }
+
+    static isValidChain(chain) {
+        // 1. Check if the genesis block matches
+        if (JSON.stringify(chain[0]) !== JSON.stringify(block.genesis())) {
+            return false;
+        }
+
+        for (let i = 1; i < chain.length; i++) {
+            const currentBlock = chain[i];
+            const lastActualHash = chain[i - 1].hash;
+            
+            const { timestamp, lastHash, data, hash} = currentBlock;
+
+            if (lastHash !== lastActualHash) return false;
+
+            const validatedHash = cryptoHash(timestamp, lastHash, data);
+            
+            if (hash !== validatedHash) return false;
+        }
+        return true;
+    }
+}

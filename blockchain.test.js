@@ -2,10 +2,11 @@ import { Blockchain } from './blockchain.js';
 import { cryptoHash } from './crypto-hash.js';
 import { block } from './block.js';
 describe('Blockchain', () => {
-  let blockchain;
+  let blockchain, newChain, originalChain;
 
   beforeEach(() => {
     blockchain = new Blockchain();
+    originalChain = blockchain.chain;
   });
 
   it('contains a `chain` Array instance', () => {
@@ -23,6 +24,7 @@ describe('Blockchain', () => {
     expect(blockchain.chain.at(-1).data).toEqual(newData);
   });
 
+   // checking validity of the blockchain
   describe('isValidChain()', () => {
     describe('when the chain does not start with the genesis block', () => {
       it('returns false', () => {
@@ -59,6 +61,44 @@ describe('Blockchain', () => {
           expect(Blockchain.isValidChain(blockchain.chain)).toBe(true);
         });
       });
+    });
+  });
+
+  // testing for chain replacement
+  describe('replaceChain()', ()=>{
+
+    describe('When the new chain is not longer',()=>{
+      it('Doesnot replace the chain :',()=>{
+        newChain.chain[0] = { data: 'fake-genesis' }; // showing that the same length new chain is 
+                                                      // 'different' from the original chain
+        blockchain.replaceChain(newChain.chain);
+        expect(blockchain.chain).toEqual(originalChain);
+      });
+    });
+    
+    describe('When the new chain is longer',()=>{
+
+      beforeEach(() => {
+        newChain.addBlock({ data: 'Bears' });
+        newChain.addBlock({ data: 'Beets' });
+        newChain.addBlock({ data: 'gyaat' });
+      });
+
+      describe('and the chain is invalid',()=>{
+        newChain.chain[2].hash = 'laudial-paris';
+        it('Doesnot replace the chain :',()=>{
+          blockchain.replaceChain(newChain.chain);
+          expect(blockchain.chain).toEqual(originalChain);
+        });
+      });
+
+      describe('and the chain is valid',()=>{
+        it('Replaces the chain :',()=>{
+          blockchain.replaceChain(newChain.chain);
+          expect(blockchain.chain).toEqual(newChain.chain);
+        });
+      });
+      
     });
   });
 });

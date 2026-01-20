@@ -67,6 +67,9 @@ describe('Blockchain', () => {
   // testing for chain replacement
   describe('replaceChain()', ()=>{
 
+    beforeEach(() => {
+      newChain = new Blockchain();
+    });
     describe('When the new chain is not longer',()=>{
       it('Doesnot replace the chain :',()=>{
         newChain.chain[0] = { data: 'fake-genesis' }; // showing that the same length new chain is 

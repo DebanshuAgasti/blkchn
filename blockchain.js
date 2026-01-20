@@ -36,4 +36,18 @@ export class Blockchain {
         }
         return true;
     }
+
+    replaceChain(chain)
+    {
+        if(chain.length <= this.chain.length) return ;
+        
+
+        if(Blockchain.isValidChain(chain)) 
+            {
+                console.error("The incoming chain is not valid");
+                return;
+            }
+        this.chain = chain;
+
+    }
 }

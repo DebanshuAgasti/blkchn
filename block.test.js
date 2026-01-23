@@ -1,6 +1,7 @@
 import { Block } from "./block.js"; 
 import { GENESIS_DATA, MINE_RATE } from "./config.js";
 import { cryptoHash } from "./crypto-hash.js";
+import { hexToBinary } from "./block.js";
 
 describe('block', () => {
     const data = 'block-data';
@@ -66,7 +67,8 @@ describe('mineBlock()', () => {
     });
 
     it('sets a `hash` that meets the difficulty criteria', () => {
-        expect(minedBlock.hash.substring(0, minedBlock.difficulty))
+        // hash converted to binary before the leading zeros matching
+        expect(hexToBinary(minedBlock.hash).substring(0, minedBlock.difficulty))
         .toEqual('0'.repeat(minedBlock.difficulty));
     });
     

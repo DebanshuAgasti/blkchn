@@ -1,5 +1,16 @@
 import { GENESIS_DATA, MINE_RATE} from "./config.js";
 import { cryptoHash } from "./crypto-hash.js";
+
+// utility function to convert hex to binary for fine grained hash matching
+export function hexToBinary(hex) {
+  return hex
+    .toLowerCase()
+    .split("")
+    .map(d => parseInt(d, 16).toString(2).padStart(4, "0"))
+    .join("");
+}
+
+
 export class Block {
     // this is the individual block in the blockchain
     constructor({ data, lastHash, timestamp, hash, nonce, difficulty }) {
@@ -26,8 +37,9 @@ export class Block {
             nonce++;
             timestamp= Date.now();
             difficulty = Block.adjustDifficulty({ originalBlock: lastBlock, timestamp });
-            hash = cryptoHash(timestamp, lastHash, data, nonce,difficulty);
-        }while(hash.substring(0,difficulty) !== '0'.repeat(difficulty));
+            hash = cryptoHash(timestamp, lastHash, data, nonce,difficulty); 
+        }while(hexToBinary(hash).substring(0,difficulty) !== '0'.repeat(difficulty));
+        // maintaining hash readability while also using binary for hash matching
         
         return new this({
             data,

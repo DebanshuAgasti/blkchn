@@ -1,12 +1,14 @@
-import { GENESIS_DATA } from "./config.js";
+import { GENESIS_DATA, MINE_RATE} from "./config.js";
 import { cryptoHash } from "./crypto-hash.js";
-export class block {
+export class Block {
     // this is the individual block in the blockchain
-    constructor({ data, lastHash, timestamp, hash }) {
+    constructor({ data, lastHash, timestamp, hash, nonce, difficulty }) {
         this.data = data;
         this.lastHash = lastHash;
         this.timestamp = timestamp;
         this.hash = hash;
+        this.nonce = nonce;
+        this.difficulty = difficulty ;
     }
 
     // function to create genesis block
@@ -15,15 +17,35 @@ export class block {
     }
 
     static mineBlock({ lastBlock, data }) {
-        const timestamp = Date.now();
+        let hash,timestamp;
         const lastHash = lastBlock.hash;
+        let nonce = 0;
+        let { difficulty } = lastBlock;
 
+        do{
+            nonce++;
+            timestamp= Date.now();
+            difficulty = Block.adjustDifficulty({ originalBlock: lastBlock, timestamp });
+            hash = cryptoHash(timestamp, lastHash, data, nonce,difficulty);
+        }while(hash.substring(0,difficulty) !== '0'.repeat(difficulty));
+        
         return new this({
             data,
             lastHash,
             timestamp,
-            hash: cryptoHash(timestamp, lastHash, data)
+            difficulty,
+            nonce,
+            hash
+            //hash: cryptoHash(timestamp, lastHash, data, nonce, difficulty)
         });
+    }
+
+    static adjustDifficulty({ originalBlock, timestamp }) {
+        const { difficulty } = originalBlock;
+        const diff = timestamp - originalBlock.timestamp;
+
+        if (diff > MINE_RATE) return difficulty - 1;
+        return difficulty + 1;
     }
 
 }

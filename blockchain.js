@@ -1,14 +1,14 @@
-import { block } from './block.js';
+import { Block } from './block.js';
 import { cryptoHash } from './crypto-hash.js';
 
 export class Blockchain {
     constructor() {
         // Initializes the chain with the static genesis block
-        this.chain = [block.genesis()];
+        this.chain = [Block.genesis()];
     }
 
     addBlock({ data }) {
-        const newBlock = block.mineBlock({
+        const newBlock = Block.mineBlock({
             lastBlock: this.chain.at(-1),
             data
         });
@@ -18,19 +18,18 @@ export class Blockchain {
 
     static isValidChain(chain) {
         // 1. Check if the genesis block matches
-        if (JSON.stringify(chain[0]) !== JSON.stringify(block.genesis())) {
+        if (JSON.stringify(chain[0]) !== JSON.stringify(Block.genesis())) {
             return false;
         }
 
         for (let i = 1; i < chain.length; i++) {
-            const currentBlock = chain[i];
-            const lastActualHash = chain[i - 1].hash;
+            const actualLastHash = chain[i - 1].hash;
             
-            const { timestamp, lastHash, data, hash} = currentBlock;
+            const { timestamp, lastHash, data, hash,nonce,difficulty} = chain[i];
 
-            if (lastHash !== lastActualHash) return false;
+            if (lastHash !== actualLastHash) return false;
 
-            const validatedHash = cryptoHash(timestamp, lastHash, data);
+            const validatedHash = cryptoHash(timestamp, lastHash, data, nonce,difficulty);
             
             if (hash !== validatedHash) return false;
         }
@@ -39,15 +38,21 @@ export class Blockchain {
 
     replaceChain(chain)
     {
-        if(chain.length <= this.chain.length) return ;
+        if(chain.length <= this.chain.length)
+            {
+                console.error("The incoming chain must be longer");
+                return ;
+            } 
         
-
-        if(Blockchain.isValidChain(chain)) 
+        if(!Blockchain.isValidChain(chain)) 
             {
                 console.error("The incoming chain is not valid");
                 return;
             }
         this.chain = chain;
+    
+        console.log('Replacing the chain with :',chain);
+
 
     }
 }

@@ -1,12 +1,21 @@
 import { Blockchain } from './blockchain.js';
 import { cryptoHash } from './crypto-hash.js';
-import { block } from './block.js';
+import { Block } from './block.js';
+import { jest } from '@jest/globals';
+
 describe('Blockchain', () => {
   let blockchain, newChain, originalChain;
 
   beforeEach(() => {
     blockchain = new Blockchain();
     originalChain = blockchain.chain;
+    newChain = new Blockchain();
+
+    // Adding the stubs quiets the output during testing eg. printing the chain which is substituted.
+    errorStub = jest.fn();
+    logStub = jest.fn();
+    global.console.error = errorStub;
+    global.console.log = logStub;
   });
 
   it('contains a `chain` Array instance', () => {
@@ -14,7 +23,7 @@ describe('Blockchain', () => {
   });
 
   it('starts with the genesis block', () => {
-    expect(blockchain.chain[0]).toEqual(block.genesis());
+    expect(blockchain.chain[0]).toEqual(Block.genesis());
   });
 
   it('adds a new block to the chain', () => {
@@ -67,15 +76,19 @@ describe('Blockchain', () => {
   // testing for chain replacement
   describe('replaceChain()', ()=>{
 
-    beforeEach(() => {
-      newChain = new Blockchain();
-    });
+    
     describe('When the new chain is not longer',()=>{
       it('Doesnot replace the chain :',()=>{
         newChain.chain[0] = { data: 'fake-genesis' }; // showing that the same length new chain is 
                                                       // 'different' from the original chain
         blockchain.replaceChain(newChain.chain);
         expect(blockchain.chain).toEqual(originalChain);
+      });
+
+      it('Logs an error',()=>
+      {
+        blockchain.replaceChain(newChain.chain);
+        expect(errorStub).toHaveBeenCalled();
       });
     });
     
@@ -88,7 +101,9 @@ describe('Blockchain', () => {
       });
 
       describe('and the chain is invalid',()=>{
+        beforeEach(() => {
         newChain.chain[2].hash = 'laudial-paris';
+        });
         it('Doesnot replace the chain :',()=>{
           blockchain.replaceChain(newChain.chain);
           expect(blockchain.chain).toEqual(originalChain);
@@ -99,6 +114,12 @@ describe('Blockchain', () => {
         it('Replaces the chain :',()=>{
           blockchain.replaceChain(newChain.chain);
           expect(blockchain.chain).toEqual(newChain.chain);
+        });
+
+        it('Logs the chain replacement :',()=>
+        {
+          blockchain.replaceChain(newChain.chain);
+          expect(logStub).toHaveBeenCalled();
         });
       });
       

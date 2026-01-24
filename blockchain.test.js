@@ -65,6 +65,27 @@ describe('Blockchain', () => {
         });
       });
 
+      describe('and the chain contains a block with a jumped difficulty', () => {
+        it('returns false', () => {
+          const lastBlock = blockchain.chain[blockchain.chain.length - 1];
+          const lastHash = lastBlock.hash;
+          const timestamp = Date.now();
+          const nonce = 0;
+          const data = 'Random data';
+          const difficulty = lastBlock.difficulty - 3; // Jumping difficulty  
+          const hash = cryptoHash(timestamp, lastHash, data, nonce, difficulty);
+          const badBlock = new Block({
+            timestamp,
+            lastHash,
+            hash,
+            nonce,
+            difficulty,
+            data
+          });
+          blockchain.chain.push(badBlock);
+          expect(Blockchain.isValidChain(blockchain.chain)).toBe(false);
+        });
+      });
       describe('and the chain does not contain any invalid blocks', () => {
         it('returns true', () => {
           expect(Blockchain.isValidChain(blockchain.chain)).toBe(true);

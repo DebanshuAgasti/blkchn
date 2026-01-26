@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const credentials = {
-  userId: process.env.PUBNUB_USER_ID || 'test-user',
+  userId: process.env.PUBNUB_USER_ID || `node-${Math.random()}`,
   publishKey: process.env.PUBNUB_PUBLISH_KEY,
   subscribeKey: process.env.PUBNUB_SUBSCRIBE_KEY,
   secretKey: process.env.PUBNUB_SECRET_KEY
@@ -12,46 +12,64 @@ const credentials = {
 
 const CHANNELS = {
   TEST: 'TEST',
-  BLOCKCHAIN : 'BLOCKCHAIN'
+  BLOCKCHAIN: 'BLOCKCHAIN'
 };
 
 export class PubSub {
-  constructor() {
+  constructor({ blockchain } = {}) {
+    this.blockchain = blockchain;
     this.pubnub = new PubNub(credentials);
-    this.pubnub.subscribe({ channels: Object.values(CHANNELS) });
+    // store local publisher id
+    this.userId = credentials.userId;
+
+    this.subscribeToChannels();
     this.pubnub.addListener(this.listener());
+  }
+
+  subscribeToChannels() {
+    this.pubnub.subscribe({
+      channels: Object.values(CHANNELS)
+    });
   }
 
   listener() {
     return {
-      message: messageObject => {
-        const { channel, message } = messageObject;
-        console.log(`Message received\n Channel: ${channel}. Message: ${message}`);
+      message: (messageObject) => {
+        const { channel, message, publisher } = messageObject;
+
+        // REDUNDANT RELATION CHECK (core logic)
+        if (publisher === this.userId) {
+          return; // ignore self-published messages
+        }
+
+        this.handleMessage(channel, message);
       }
     };
   }
 
-  async publish({ channel, message }) {
-    await this.pubnub.publish({ channel, message });
+  handleMessage(channel, message) {
+    console.log(
+      `Message received. Channel: ${channel}. Message: ${JSON.stringify(message)}`
+    );
+
+    if (channel === CHANNELS.BLOCKCHAIN && this.blockchain) {
+      this.blockchain.replaceChain(message);
+    }
   }
 
-  async broadcastChain() {
-    await this.publish({
-      channel: CHANNELS.BLOCKCHAIN,
-      message: JSON.stringify('This is the blockchain message')
+  async publish({ channel, message }) {
+    await this.pubnub.publish({
+      channel,
+      message
     });
   }
 
+  async broadcastChain() {
+    if (!this.blockchain) return;
+
+    await this.publish({
+      channel: CHANNELS.BLOCKCHAIN,
+      message: this.blockchain.chain
+    });
+  }
 }
-
-// test publish (only when PUBNUB_TEST_PUBLISH is set)
-if (process.env.PUBNUB_TEST_PUBLISH === 'true') {
-  const testPubSub = new PubSub();
-  await testPubSub.publish({ channel: CHANNELS.TEST, message: 'hello pubnub' });
-
-  setTimeout(() => {
-    process.exit(0);
-  }, 5000);
-}
-
-
